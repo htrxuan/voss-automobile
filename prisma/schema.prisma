@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+/// One ad, normalized from a mobile.de account's feed.
+/// (account, externalId) is the natural key — the same ad id can't repeat
+/// within one account, but different accounts are independent number spaces.
+model Vehicle {
+  id         Int      @id @default(autoincrement())
+  externalId String
+  account    String
+  make       String
+  model      String
+  variant    String
+  year       Int
+  mileageKm  Int
+  powerKw    Int
+  powerPs    Int
+  fuel       String
+  gearbox    String
+  price      Int
+  monthly    Int
+  badge      String
+  body       String
+  colorOut   String
+  colorIn    String
+  images     String[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([account, externalId], name: "account_externalId")
+  @@index([make])
+  @@index([price])
+}
+
+/// One run of the sync job across all configured mobile.de accounts.
+model SyncRun {
+  id           Int       @id @default(autoincrement())
+  startedAt    DateTime  @default(now())
+  finishedAt   DateTime?
+  ok           Boolean   @default(false)
+  vehicleCount Int       @default(0)
+  /// Per-account breakdown: [{ label, count, error? }]
+  accounts     Json
+  error        String?
+}
