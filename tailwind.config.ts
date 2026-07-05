@@ -39,10 +39,15 @@ const config: Config = {
         "voss-pulse": {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: "0.25" }
+        },
+        "gallery-fade": {
+          "0%": { opacity: "0", transform: "scale(1.015)" },
+          "100%": { opacity: "1", transform: "scale(1)" }
         }
       },
       animation: {
-        "voss-pulse": "voss-pulse 2s infinite"
+        "voss-pulse": "voss-pulse 2s infinite",
+        "gallery-fade": "gallery-fade 350ms ease-out"
       }
     }
   },

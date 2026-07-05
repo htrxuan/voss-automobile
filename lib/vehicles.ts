@@ -101,3 +101,45 @@ export function makeOptions(vehicles: Vehicle[]) {
   const makes = Array.from(new Set(vehicles.map((c) => c.make))).sort();
   return [{ value: "", label: "Alle Marken" }, ...makes.map((m) => ({ value: m, label: m }))];
 }
+
+/** URL-safe, German-aware slug: lowercase, umlauts transliterated, non-alphanumerics collapsed to hyphens. */
+export function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/ä/g, "ae")
+    .replace(/ö/g, "oe")
+    .replace(/ü/g, "ue")
+    .replace(/ß/g, "ss")
+    .normalize("NFKD")
+    .replace(new RegExp("[\\u0300-\\u036f]", "g"), "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/g, "");
+}
+
+/**
+ * SEO-friendly detail path, e.g. /fahrzeuge/vw-tayron-2-0tdi-4m-r-line-launch-pano-black-ahk-20-1
+ * mobile.de's `variant` (modelDescription) already leads with the model name, so a plain
+ * `make model variant` join would repeat it (e.g. "vw-tayron-tayron-2-0tdi…") — collapse
+ * immediately-repeated segments to avoid that without needing per-source special-casing.
+ */
+export function vehiclePath(v: Vehicle): string {
+  const slug = slugify(`${v.make} ${v.model} ${v.variant}`)
+    .split("-")
+    .filter((segment, i, all) => segment !== all[i - 1])
+    .join("-");
+  return `/fahrzeuge/${slug}-${v.id}`;
+}
+
+/**
+ * Extract the vehicle id from a detail-page slug: either the trailing
+ * `-<id>` of a full slug, or a bare numeric id (the old /fahrzeuge/[id]
+ * URLs) — kept so pre-existing/bookmarked/indexed links still resolve and
+ * get redirected to the canonical slug instead of 404ing.
+ */
+export function parseVehicleIdFromSlug(slug: string): number | null {
+  if (/^\d+$/.test(slug)) return Number(slug);
+  const match = slug.match(/-(\d+)$/);
+  return match ? Number(match[1]) : null;
+}

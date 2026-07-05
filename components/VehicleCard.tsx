@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { Vehicle } from "@/types/vehicle";
-import { monthlyStr, priceStr, specline, title } from "@/lib/vehicles";
+import { monthlyStr, priceStr, specline, title, vehiclePath } from "@/lib/vehicles";
 import { useFavorites } from "./FavoritesProvider";
 
 export default function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
@@ -14,7 +14,7 @@ export default function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
 
   return (
     <div
-      onClick={() => router.push(`/fahrzeuge/${vehicle.id}`)}
+      onClick={() => router.push(vehiclePath(vehicle))}
       className="cursor-pointer bg-surface border border-line rounded overflow-hidden flex flex-col"
     >
       <div className="relative aspect-[4/3] flex items-center justify-center bg-[repeating-linear-gradient(135deg,#eceae5_0_12px,#e6e4de_12px_24px)]">

@@ -1,10 +1,21 @@
-import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getVehicle } from "@/lib/store";
-import { fmt, kmStr, monthlyStr, powerFull, priceStr, regStr, title } from "@/lib/vehicles";
+import {
+  fmt,
+  kmStr,
+  monthlyStr,
+  parseVehicleIdFromSlug,
+  powerFull,
+  priceStr,
+  regStr,
+  specline,
+  title,
+  vehiclePath
+} from "@/lib/vehicles";
 import FavoriteToggle from "@/components/FavoriteToggle";
+import VehicleGallery from "@/components/VehicleGallery";
 
 export const revalidate = 300;
 
@@ -23,20 +34,32 @@ const FEATURES = [
   "Ambientebeleuchtung"
 ];
 
-const GALLERY_LABELS = ["Außen", "Innen", "Heck", "Detail"];
+async function loadVehicle(slug: string) {
+  const id = parseVehicleIdFromSlug(slug);
+  if (id == null) return undefined;
+  return getVehicle(id);
+}
 
 export async function generateMetadata({
   params
 }: {
-  params: { id: string };
+  params: { slug: string };
 }): Promise<Metadata> {
-  const vehicle = await getVehicle(Number(params.id));
-  return { title: vehicle ? `${title(vehicle)} — Voss Automobile` : "Fahrzeug — Voss Automobile" };
+  const vehicle = await loadVehicle(params.slug);
+  if (!vehicle) return { title: "Fahrzeug — Voss Automobile" };
+  return {
+    title: `${title(vehicle)} — Voss Automobile`,
+    description: `${title(vehicle)} · ${vehicle.variant} · ${priceStr(vehicle)} · ${specline(vehicle)} · Jetzt bei Voss Automobile in München anfragen.`,
+    alternates: { canonical: vehiclePath(vehicle) }
+  };
 }
 
-export default async function DetailPage({ params }: { params: { id: string } }) {
-  const vehicle = await getVehicle(Number(params.id));
+export default async function DetailPage({ params }: { params: { slug: string } }) {
+  const vehicle = await loadVehicle(params.slug);
   if (!vehicle) notFound();
+
+  const canonical = vehiclePath(vehicle);
+  if (`/fahrzeuge/${params.slug}` !== canonical) permanentRedirect(canonical);
 
   const specs = [
     { label: "Erstzulassung", value: regStr(vehicle) },
@@ -53,7 +76,6 @@ export default async function DetailPage({ params }: { params: { id: string } })
     { label: "Fahrzeug-Nr.", value: `VA-${1000 + vehicle.id}` }
   ];
 
-  const photos = vehicle.images ?? [];
   const mailSubject = encodeURIComponent(`Anfrage: ${title(vehicle)} (VA-${1000 + vehicle.id})`);
 
   return (
@@ -64,44 +86,7 @@ export default async function DetailPage({ params }: { params: { id: string } })
 
       <div className="grid grid-cols-[1.35fr_1fr] gap-10 mt-5 items-start">
         {/* Gallery */}
-        <div>
-          <div className="relative aspect-[16/10] rounded border border-line flex items-center justify-center overflow-hidden bg-[repeating-linear-gradient(135deg,#eceae5_0_16px,#e4e2dc_16px_32px)]">
-            {photos[0] ? (
-              <Image
-                src={photos[0]}
-                alt={title(vehicle)}
-                fill
-                sizes="(max-width: 1280px) 60vw, 700px"
-                className="object-cover"
-                priority
-              />
-            ) : (
-              <span className="font-mono text-[13px] text-faint2 tracking-[1px]">
-                {title(vehicle)} · Foto
-              </span>
-            )}
-          </div>
-          <div className="grid grid-cols-4 gap-3 mt-3">
-            {GALLERY_LABELS.map((label, i) => (
-              <div
-                key={label}
-                className="relative aspect-[4/3] rounded-sm border border-line flex items-center justify-center overflow-hidden bg-[repeating-linear-gradient(135deg,#eceae5_0_10px,#e6e4de_10px_20px)]"
-              >
-                {photos[i + 1] ? (
-                  <Image
-                    src={photos[i + 1]}
-                    alt={`${title(vehicle)} — ${label}`}
-                    fill
-                    sizes="160px"
-                    className="object-cover"
-                  />
-                ) : (
-                  <span className="font-mono text-[10px] text-faint2">{label}</span>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
+        <VehicleGallery images={vehicle.images ?? []} title={title(vehicle)} />
 
         {/* Summary */}
         <div>
